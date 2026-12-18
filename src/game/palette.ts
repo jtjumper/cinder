@@ -1,0 +1,15 @@
+export const PAL = {
+  ink: "#16110e",
+  panel: "#2c241c",
+  floor: "#3a342c",
+  floorAlt: "#453d34",
+  cream: "#f3eadf",
+  creamDim: "#b3a394",
+  orange: "#f26b1d",
+  rust: "#c4512c",
+  cement: "#c9bfb0",
+  cementDark: "#6e675c",
+  rebar: "#241f1c",
+  sun: "#f0c14a",
+  potato: "#c4843a",
+} as const;
