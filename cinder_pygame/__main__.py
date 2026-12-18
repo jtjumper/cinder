@@ -11,7 +11,7 @@ import pygame
 from cinder_pygame import audio
 from cinder_pygame.frame import App, Frame
 from cinder_pygame.sim import create_game, advance, death_line, step
-from cinder_pygame.view import INK, CREAM, CREAM_DIM, ORANGE, Art, draw_card, draw_hud, draw_world
+from cinder_pygame.view import INK, CREAM, CREAM_DIM, ORANGE, Art, cover_blit, draw_card, draw_hud, draw_world
 
 SAVE = Path.home() / ".cinder-best.json"
 WIDTH, HEIGHT = 960, 688
@@ -54,6 +54,7 @@ class MenuFrame(Frame):
     def __init__(self, best: dict):
         self.best = best
         self.art: Art | None = None
+        self.start_rect = pygame.Rect(0, 0, 0, 0)
 
     def enter(self, app: App) -> None:
         super().enter(app)
@@ -62,9 +63,7 @@ class MenuFrame(Frame):
 
     def on_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            button = pygame.Rect(0, 0, 220, 48)
-            button.center = (WIDTH // 2, 230 + 26 * 9 + 28)
-            if button.collidepoint(event.pos):
+            if self.start_rect.collidepoint(event.pos):
                 self.app.set_frame(PlayFrame(self.best))
         elif event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE):
             self.app.set_frame(PlayFrame(self.best))
@@ -73,30 +72,54 @@ class MenuFrame(Frame):
 
     def draw(self, screen: pygame.Surface) -> None:
         art = self.art
-        screen.fill(INK)
-        title = art.font.render("CINDER", True, CREAM)
-        screen.blit(title, (screen.get_width() // 2 - title.get_width() // 2, 150))
+        if art.hero is not None:
+            cover_blit(screen, art.hero)
+        else:
+            screen.fill(INK)
+        panel = pygame.Rect(screen.get_width() - 400, 0, 400, screen.get_height())
+        shade = pygame.Surface(panel.size, pygame.SRCALPHA)
+        shade.fill((22, 17, 14, 214))
+        screen.blit(shade, panel.topleft)
+
+        title = art.display.render("CINDER", True, CREAM)
+        shadow = art.display.render("CINDER", True, INK)
+        title_pos = (48, 72)
+        screen.blit(shadow, (title_pos[0] + 3, title_pos[1] + 3))
+        screen.blit(title, title_pos)
+        tag = art.tag.render("EAT THE WALL", True, CREAM)
+        tag_shadow = art.tag.render("EAT THE WALL", True, INK)
+        tag_pos = (52, title_pos[1] + title.get_height() + 6)
+        screen.blit(tag_shadow, (tag_pos[0] + 2, tag_pos[1] + 2))
+        screen.blit(tag, tag_pos)
+
+        x = panel.x + 28
+        y = 48
+        head = art.font.render("CINDER", True, CREAM)
+        screen.blit(head, (x, y))
+        y += head.get_height() + 4
+        kicker = art.tag.render("EAT THE WALL", True, ORANGE)
+        screen.blit(kicker, (x, y))
+        y += 48
         lines = [
             "An orange cat gets health by eating cement.",
             "Rebar does not care about your teeth.",
             "Hecklers, sunlight, potatoes, and spiders.",
             "",
-            "WASD or arrows. Hold into pale cement to chew.",
-            "Eat the quota, then stand on the hatch.",
+            "WASD or arrows. Hold into pale",
+            "cement to chew. Eat the quota,",
+            "then stand on the hatch.",
             "",
-            f"Best  {self.best['score']}    floor {self.best['floor']}",
+            f"Best {self.best['score']}    floor {self.best['floor']}",
             "Enter to start.  M mute.  Esc pause.",
         ]
-        y = 230
         for line in lines:
-            text = art.small.render(line, True, CREAM_DIM)
-            screen.blit(text, (screen.get_width() // 2 - text.get_width() // 2, y))
-            y += 26
-        button = pygame.Rect(0, 0, 220, 48)
-        button.center = (screen.get_width() // 2, y + 28)
-        pygame.draw.rect(screen, ORANGE, button, border_radius=24)
+            text = art.small.render(line, True, CREAM if line else CREAM_DIM)
+            screen.blit(text, (x, y))
+            y += 26 if line else 12
+        self.start_rect = pygame.Rect(x, y + 18, panel.w - 56, 48)
+        pygame.draw.rect(screen, ORANGE, self.start_rect, border_radius=24)
         label = art.hud.render("Start", True, INK)
-        screen.blit(label, label.get_rect(center=button.center))
+        screen.blit(label, label.get_rect(center=self.start_rect.center))
 
 
 class PlayFrame(Frame):

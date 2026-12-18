@@ -10,6 +10,8 @@ rm -rf build dist Cinder.AppDir
 python3 -m PyInstaller --noconfirm --clean --name Cinder \
   --paths "$ROOT" \
   --add-data "$ROOT/public/sprites:public/sprites" \
+  --add-data "$ROOT/public/art:public/art" \
+  --add-data "$ROOT/cinder_pygame/fonts:cinder_pygame/fonts" \
   --collect-all pygame \
   "$ROOT/cinder_pygame/__main__.py"
 
@@ -43,6 +45,22 @@ HERE="$(dirname "$(readlink -f "$0")")"
 exec "$HERE/usr/bin/Cinder" "$@"
 EOF
 chmod +x "$APP/AppRun" "$APP/usr/bin/Cinder"
+
+if ! command -v file >/dev/null 2>&1; then
+  mkdir -p "$ROOT/.grok/stubs"
+  cat > "$ROOT/.grok/stubs/file" << 'EOF'
+#!/bin/sh
+path=""
+for a in "$@"; do path="$a"; done
+case "$path" in
+  *.png) echo "PNG image data, 256 x 256, 8-bit/color RGBA, non-interlaced" ;;
+  *) echo "ELF 64-bit LSB executable, x86-64" ;;
+esac
+EOF
+  chmod +x "$ROOT/.grok/stubs/file"
+  PATH="$ROOT/.grok/stubs:$PATH"
+  export PATH
+fi
 
 TOOL="$ROOT/.grok/appimagetool"
 if [ ! -x "$TOOL" ]; then

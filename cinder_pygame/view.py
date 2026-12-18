@@ -52,6 +52,42 @@ def _sprite_dir() -> Path:
 SPRITE_DIR = _sprite_dir()
 
 
+def _search_dirs():
+    dirs = []
+    bundled = getattr(sys, "_MEIPASS", None)
+    if bundled:
+        dirs.append(Path(bundled))
+    here = Path(__file__).resolve()
+    dirs.append(here.parent)
+    dirs.append(here.parents[1])
+    return dirs
+
+
+def find_asset(*parts: str) -> Path | None:
+    for base in _search_dirs():
+        path = base.joinpath(*parts)
+        if path.is_file():
+            return path
+    return None
+
+
+def _load_font(filename: str, size: int) -> pygame.font.Font:
+    pygame.font.init()
+    path = find_asset("fonts", filename) or find_asset("cinder_pygame", "fonts", filename)
+    if path is not None:
+        return pygame.font.Font(str(path), size)
+    return pygame.font.Font(None, size)
+
+
+def cover_blit(screen: pygame.Surface, image: pygame.Surface) -> None:
+    sw, sh = screen.get_size()
+    iw, ih = image.get_size()
+    scale = max(sw / iw, sh / ih)
+    size = (max(1, int(iw * scale)), max(1, int(ih * scale)))
+    scaled = pygame.transform.smoothscale(image, size)
+    screen.blit(scaled, ((sw - size[0]) // 2, (sh - size[1]) // 2))
+
+
 def _load(name: str) -> pygame.Surface | None:
     path = SPRITE_DIR / f"{name}.png"
     if not path.exists():
@@ -62,10 +98,14 @@ def _load(name: str) -> pygame.Surface | None:
 class Art:
     def __init__(self):
         self.sheets = {name: _load(name) for name in ("cat", "heckler", "potato", "spider", "sun", "cement", "rebar", "hatch")}
-        self.font = pygame.font.SysFont("georgia", 28, bold=True)
-        self.small = pygame.font.SysFont("georgia", 16)
-        self.hud = pygame.font.SysFont("sans", 16, bold=True)
-        self.tiny = pygame.font.SysFont("sans", 13, bold=True)
+        hero = find_asset("public", "art", "hero.jpg")
+        self.hero = pygame.image.load(str(hero)).convert() if hero else None
+        self.font = _load_font("LiberationSerif-Bold.ttf", 32)
+        self.display = _load_font("LiberationSerif-Bold.ttf", 68)
+        self.tag = _load_font("LiberationSerif-Regular.ttf", 22)
+        self.small = _load_font("LiberationSans-Regular.ttf", 18)
+        self.hud = _load_font("LiberationSans-Bold.ttf", 18)
+        self.tiny = _load_font("LiberationSans-Bold.ttf", 18)
         self._cache: dict[tuple, pygame.Surface] = {}
 
     def frame(self, name: str, cols: int, rows: int, col: int, row: int, size: int) -> pygame.Surface | None:
@@ -153,16 +193,18 @@ def draw_world(screen: pygame.Surface, art: Art, state: GameState, view: pygame.
         label = art.tiny.render(flo.text, True, color)
         screen.blit(label, (sx - label.get_width() / 2, sy))
 
-    for enemy in state.enemies:
-        if enemy.kind == "heckler" and enemy.shout_t > 0 and enemy.shout:
-            sx, sy = world_to_screen(state, enemy.x, enemy.y - 28, view, shake)
-            bubble = art.tiny.render(enemy.shout, True, INK)
-            pad = pygame.Rect(0, 0, bubble.get_width() + 10, bubble.get_height() + 6)
-            pad.center = (round(sx), round(sy))
-            pygame.draw.rect(screen, CREAM, pad, border_radius=4)
-            screen.blit(bubble, (pad.x + 5, pad.y + 3))
-
     screen.set_clip(clip)
+    for enemy in state.enemies:
+        if enemy.kind != "heckler" or enemy.shout_t <= 0 or not enemy.shout:
+            continue
+        sx, sy = world_to_screen(state, enemy.x, enemy.y - 36, view, shake)
+        bubble = art.tiny.render(enemy.shout, True, INK)
+        pad = pygame.Rect(0, 0, bubble.get_width() + 16, bubble.get_height() + 10)
+        pad.center = (round(sx), round(sy))
+        pad.clamp_ip(screen.get_rect().inflate(-8, -8))
+        pygame.draw.rect(screen, CREAM, pad, border_radius=6)
+        pygame.draw.rect(screen, INK, pad, 1, border_radius=6)
+        screen.blit(bubble, bubble.get_rect(center=pad.center))
 
 
 def _draw_cat(screen, art: Art, state: GameState, view, shake) -> None:

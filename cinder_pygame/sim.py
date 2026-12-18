@@ -398,6 +398,7 @@ def update_heckler(state: GameState, e: Enemy, dt: float) -> None:
     e.anim += dt * 6
     e.cool = max(0, e.cool - dt)
     e.shout_t = max(0, e.shout_t - dt)
+    e.sfx = max(0, e.sfx - dt)
     p = state.player
     sx = p.x - e.x
     sy = p.y - e.y
@@ -420,10 +421,15 @@ def update_heckler(state: GameState, e: Enemy, dt: float) -> None:
     if dist < p.r + e.r + 6 and e.cool <= 0:
         e.cool = 1.7
         e.shout = random.choice(HECKLES)
-        e.shout_t = 1.15
+        e.shout_t = 2.4
         p.slow = max(p.slow, 0.65)
         state.events.append("taunt")
         hurt(state, 6, "heckler", True)
+    elif e.shout_t <= 0 and e.sfx <= 0 and dist < 220 and line_of_sight(state, e.x, e.y, p.x, p.y):
+        e.shout = random.choice(HECKLES)
+        e.shout_t = 2.4
+        e.sfx = 3.2
+        state.events.append("taunt")
 
 
 def update_bouncer(state: GameState, e: Enemy, dt: float, kind: str) -> None:
