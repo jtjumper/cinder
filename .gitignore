@@ -5,7 +5,9 @@ screenshots
 .grok
 artifacts
 *.log
-.DS_Store
+__pycache__/
+*.pyc
+
 
 .project_id
 attachments
