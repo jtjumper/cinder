@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 import pygame
@@ -34,8 +35,21 @@ REBAR_C = (36, 31, 28)
 SUN_C = (240, 193, 74)
 POTATO = (196, 132, 58)
 
-ROOT = Path(__file__).resolve().parents[1]
-SPRITE_DIR = ROOT / "public" / "sprites"
+def _sprite_dir() -> Path:
+    bundled = getattr(sys, "_MEIPASS", None)
+    if bundled:
+        packed = Path(bundled) / "public" / "sprites"
+        if packed.is_dir():
+            return packed
+    here = Path(__file__).resolve()
+    for base in (here.parents[1], here.parent.parent):
+        candidate = base / "public" / "sprites"
+        if candidate.is_dir():
+            return candidate
+    return here.parents[1] / "public" / "sprites"
+
+
+SPRITE_DIR = _sprite_dir()
 
 
 def _load(name: str) -> pygame.Surface | None:

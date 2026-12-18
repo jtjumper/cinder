@@ -21,3 +21,16 @@ python -m cinder_pygame
 ```
 
 WASD or arrows. Hold into pale cement to chew. Enter starts, Esc pauses, M mutes. Best score is kept in `~/.cinder-best.json`.
+
+## AppImage
+
+```sh
+./build-appimage.sh
+```
+
+That writes `Cinder-x86_64.AppImage`. Needs `file` on the machine that builds it (usual on a desktop). Run it with:
+
+```sh
+chmod +x Cinder-x86_64.AppImage
+./Cinder-x86_64.AppImage
+```

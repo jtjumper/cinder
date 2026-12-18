@@ -6,7 +6,11 @@ screenshots
 artifacts
 *.log
 __pycache__/
-*.pyc
+dist/
+build/
+*.spec
+*.AppImage
+
 
 
 .project_id
